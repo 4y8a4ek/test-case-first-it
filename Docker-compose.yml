@@ -17,6 +17,18 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   web:
     build: .
     volumes:
@@ -26,13 +38,17 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       - POSTGRES_DB=cashflow_db
       - POSTGRES_USER=cashflow_user
       - POSTGRES_PASSWORD=cashflow_pass
       - POSTGRES_HOST=db
       - POSTGRES_PORT=5432
+      - REDIS_URL=redis://redis:6379/1
       - DEBUG=1
 
 volumes:
   postgres_data:
+  redis_data:

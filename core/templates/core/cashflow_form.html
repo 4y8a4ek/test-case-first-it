@@ -56,7 +56,6 @@
 
 {% block extra_js %}
 <script>
-    // Загрузка справочников и заполнение селектов
     function loadSelect(url, selectId) {
         fetch(url)
             .then(r => r.json())
@@ -73,7 +72,6 @@
             .catch(err => console.error('Ошибка загрузки ' + url, err));
     }
 
-    // Обработка отправки формы
     document.getElementById('cashflow-form').addEventListener('submit', function(e) {
         e.preventDefault();
 
@@ -124,14 +122,12 @@
         });
     });
 
-    // Инициализация: загружаем справочники
     document.addEventListener('DOMContentLoaded', function() {
         loadSelect('/api/statuses/', 'status');
         loadSelect('/api/types/', 'type');
         loadSelect('/api/categories/', 'category');
         loadSelect('/api/subcategories/', 'subcategory');
 
-        // Если редактирование - загружаем запись
         const pk = document.getElementById('record-id').value;
         if (pk) {
             fetch(`/api/cashflows/${pk}/`)

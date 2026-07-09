@@ -25,12 +25,12 @@ class CashFlowViewSet(viewsets.ModelViewSet):
         if cached_data is not None:
             return Response(cached_data)
         response = super().list(request, *args, **kwargs)
-        cache.set(cache_key, response.data, 60 * 5)  # 5 минут
+        cache.set(cache_key, response.data, 10) 
         return response
 
     def create(self, request, *args, **kwargs):
         response = super().create(request, *args, **kwargs)
-        cache.clear()
+        cache.clear()  
         return response
 
     def update(self, request, *args, **kwargs):
@@ -43,32 +43,16 @@ class CashFlowViewSet(viewsets.ModelViewSet):
         cache.clear()
         return response
 
-    # ----- НОВЫЙ ЭНДПОИНТ ДЛЯ ИМПОРТА -----
     @action(detail=False, methods=['post'], url_path='import')
     def import_transactions(self, request):
-        """
-        Массовый импорт транзакций.
-        Ожидается список объектов с полями:
-        {
-            "date": "2025-01-01",
-            "status": 1,      # ID статуса
-            "type": 1,        # ID типа
-            "category": 1,    # ID категории
-            "subcategory": 1, # ID подкатегории
-            "amount": 1000.00,
-            "comment": "необязательно"
-        }
-        """
         data = request.data
         if not isinstance(data, list):
             return Response(
                 {"error": "Ожидается список объектов"},
                 status=status.HTTP_400_BAD_REQUEST
             )
-
         created = []
         errors = []
-
         for idx, item in enumerate(data):
             serializer = self.get_serializer(data=item)
             if serializer.is_valid():
@@ -79,61 +63,137 @@ class CashFlowViewSet(viewsets.ModelViewSet):
                     errors.append({"index": idx, "error": str(e)})
             else:
                 errors.append({"index": idx, "errors": serializer.errors})
-
         if created:
             cache.clear()
-
         return Response({
             "created": len(created),
             "errors": errors,
             "created_items": created if len(created) <= 10 else f"{len(created)} items"
         }, status=status.HTTP_201_CREATED if created else status.HTTP_400_BAD_REQUEST)
 
-    # ----- ДОПОЛНИТЕЛЬНО: ПОЛУЧИТЬ ПРИМЕР СТРУКТУРЫ ДЛЯ ИМПОРТА -----
-    @action(detail=False, methods=['get'], url_path='import-example')
-    def import_example(self, request):
-        example = [
-            {
-                "date": "2025-01-01",
-                "status": 1,
-                "type": 1,
-                "category": 1,
-                "subcategory": 1,
-                "amount": 1000.00,
-                "comment": "Пример транзакции"
-            }
-        ]
-        return Response(example)
-
 
 class StatusViewSet(viewsets.ModelViewSet):
     queryset = Status.objects.all()
     serializer_class = StatusSerializer
+
+    def list(self, request, *args, **kwargs):
+        cache_key = "statuses_list"
+        cached_data = cache.get(cache_key)
+        if cached_data is not None:
+            return Response(cached_data)
+        response = super().list(request, *args, **kwargs)
+        cache.set(cache_key, response.data, 120)  # 2 минуты
+        return response
+
+    def create(self, request, *args, **kwargs):
+        response = super().create(request, *args, **kwargs)
+        cache.delete("statuses_list")
+        return response
+
+    def update(self, request, *args, **kwargs):
+        response = super().update(request, *args, **kwargs)
+        cache.delete("statuses_list")
+        return response
+
+    def destroy(self, request, *args, **kwargs):
+        response = super().destroy(request, *args, **kwargs)
+        cache.delete("statuses_list")
+        return response
 
 
 class TypeViewSet(viewsets.ModelViewSet):
     queryset = Type.objects.all()
     serializer_class = TypeSerializer
 
+    def list(self, request, *args, **kwargs):
+        cache_key = "types_list"
+        cached_data = cache.get(cache_key)
+        if cached_data is not None:
+            return Response(cached_data)
+        response = super().list(request, *args, **kwargs)
+        cache.set(cache_key, response.data, 120)
+        return response
+
+    def create(self, request, *args, **kwargs):
+        response = super().create(request, *args, **kwargs)
+        cache.delete("types_list")
+        return response
+
+    def update(self, request, *args, **kwargs):
+        response = super().update(request, *args, **kwargs)
+        cache.delete("types_list")
+        return response
+
+    def destroy(self, request, *args, **kwargs):
+        response = super().destroy(request, *args, **kwargs)
+        cache.delete("types_list")
+        return response
+
 
 class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
+
+    def list(self, request, *args, **kwargs):
+        cache_key = "categories_list"
+        cached_data = cache.get(cache_key)
+        if cached_data is not None:
+            return Response(cached_data)
+        response = super().list(request, *args, **kwargs)
+        cache.set(cache_key, response.data, 120)
+        return response
+
+    def create(self, request, *args, **kwargs):
+        response = super().create(request, *args, **kwargs)
+        cache.delete("categories_list")
+        return response
+
+    def update(self, request, *args, **kwargs):
+        response = super().update(request, *args, **kwargs)
+        cache.delete("categories_list")
+        return response
+
+    def destroy(self, request, *args, **kwargs):
+        response = super().destroy(request, *args, **kwargs)
+        cache.delete("categories_list")
+        return response
 
 
 class SubcategoryViewSet(viewsets.ModelViewSet):
     queryset = Subcategory.objects.all()
     serializer_class = SubcategorySerializer
 
+    def list(self, request, *args, **kwargs):
+        cache_key = "subcategories_list"
+        cached_data = cache.get(cache_key)
+        if cached_data is not None:
+            return Response(cached_data)
+        response = super().list(request, *args, **kwargs)
+        cache.set(cache_key, response.data, 120)
+        return response
 
-# ----- СТРАНИЦЫ -----
+    def create(self, request, *args, **kwargs):
+        response = super().create(request, *args, **kwargs)
+        cache.delete("subcategories_list")
+        return response
+
+    def update(self, request, *args, **kwargs):
+        response = super().update(request, *args, **kwargs)
+        cache.delete("subcategories_list")
+        return response
+
+    def destroy(self, request, *args, **kwargs):
+        response = super().destroy(request, *args, **kwargs)
+        cache.delete("subcategories_list")
+        return response
+
+
+# Страницы
 def index(request):
     return render(request, 'core/index.html')
 
-
 def cashflow_form(request, pk=None):
     return render(request, 'core/cashflow_form.html', {'pk': pk})
-
 
 def directories(request):
     return render(request, 'core/directories.html')

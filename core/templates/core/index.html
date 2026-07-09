@@ -78,9 +78,7 @@
 
 {% block extra_js %}
 <script>
-    // Загрузка данных для фильтров
     function loadFilterOptions() {
-        // Статусы
         fetch('/api/statuses/')
             .then(r => r.json())
             .then(data => {
@@ -92,7 +90,6 @@
                     sel.appendChild(opt);
                 });
             });
-        // Типы
         fetch('/api/types/')
             .then(r => r.json())
             .then(data => {
@@ -104,7 +101,6 @@
                     sel.appendChild(opt);
                 });
             });
-        // Категории
         fetch('/api/categories/')
             .then(r => r.json())
             .then(data => {
@@ -116,7 +112,6 @@
                     sel.appendChild(opt);
                 });
             });
-        // Подкатегории
         fetch('/api/subcategories/')
             .then(r => r.json())
             .then(data => {
@@ -130,7 +125,6 @@
             });
     }
 
-    // Загрузка записей с фильтрами
     function loadCashflows(filters = {}) {
         const params = new URLSearchParams();
         if (filters.date_from) params.append('date_from', filters.date_from);
@@ -166,14 +160,13 @@
                 });
                 tbody.innerHTML = html;
 
-                // Обработчики удаления
                 document.querySelectorAll('.delete-btn').forEach(btn => {
                     btn.addEventListener('click', function() {
                         if (confirm('Удалить запись?')) {
                             const id = this.dataset.id;
                             fetch(`/api/cashflows/${id}/`, { method: 'DELETE' })
                                 .then(() => {
-                                    // Перезагружаем таблицу с текущими фильтрами
+                                    
                                     const form = document.getElementById('filter-form');
                                     const formData = new FormData(form);
                                     const filters = Object.fromEntries(formData.entries());
@@ -185,25 +178,24 @@
             });
     }
 
-    // Обработка отправки фильтров
     document.getElementById('filter-form').addEventListener('submit', function(e) {
         e.preventDefault();
         const formData = new FormData(this);
         const filters = Object.fromEntries(formData.entries());
-        // Убираем пустые значения
+
         Object.keys(filters).forEach(key => {
             if (!filters[key]) delete filters[key];
         });
         loadCashflows(filters);
     });
 
-    // Сброс фильтров
+
     document.getElementById('reset-filters').addEventListener('click', function() {
         document.getElementById('filter-form').reset();
         loadCashflows({});
     });
 
-    // Инициализация
+
     document.addEventListener('DOMContentLoaded', function() {
         loadFilterOptions();
         loadCashflows({});

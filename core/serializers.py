@@ -33,10 +33,8 @@ class CashFlowSerializer(serializers.ModelSerializer):
         read_only_fields = ['id']
 
     def validate(self, data):
-        # Проверка связи тип-категория
         if data.get('category') and data.get('type') and data['category'].type != data['type']:
             raise serializers.ValidationError("Категория не относится к выбранному типу")
-        # Проверка связи категория-подкатегория
         if data.get('subcategory') and data.get('category') and data['subcategory'].category != data['category']:
             raise serializers.ValidationError("Подкатегория не относится к выбранной категории")
         return data
