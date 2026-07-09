@@ -3,3 +3,4 @@
 /core/migrations/
 /core/management/__pycache__
 /core/management/commands/__pycache__
+db.sqlite3
