@@ -1,3 +1,5 @@
 /cashflow/__pycache__/
 /core/__pycache__
 /core/migrations/
+/core/management/__pycache__
+/core/management/commands/__pycache__

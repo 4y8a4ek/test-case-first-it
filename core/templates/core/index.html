@@ -1,153 +1,212 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <title>ДДС</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        .filter-form { margin-bottom: 20px; }
-    </style>
-</head>
-<body>
-<div class="container mt-4">
-    <h1>Движение денежных средств</h1>
-    
-    <!-- Форма фильтров -->
-    <div class="filter-form">
-        <form id="filterForm" class="row g-3">
-            <div class="col-md-2">
-                <label>Дата с</label>
-                <input type="date" name="date_from" class="form-control" id="date_from">
-            </div>
-            <div class="col-md-2">
-                <label>Дата по</label>
-                <input type="date" name="date_to" class="form-control" id="date_to">
-            </div>
-            <div class="col-md-2">
-                <label>Статус</label>
-                <select name="status" class="form-select" id="status"><option value="">Все</option></select>
-            </div>
-            <div class="col-md-2">
-                <label>Тип</label>
-                <select name="type" class="form-select" id="type"><option value="">Все</option></select>
-            </div>
-            <div class="col-md-2">
-                <label>Категория</label>
-                <select name="category" class="form-select" id="category"><option value="">Все</option></select>
-            </div>
-            <div class="col-md-2">
-                <label>Подкатегория</label>
-                <select name="subcategory" class="form-select" id="subcategory"><option value="">Все</option></select>
-            </div>
-            <div class="col-12">
-                <button type="submit" class="btn btn-primary">Применить</button>
-                <a href="?" class="btn btn-secondary">Сбросить</a>
-            </div>
-        </form>
-    </div>
+{% extends 'core/base.html' %}
+{% load static %}
 
-    <!-- Таблица -->
-    <table class="table table-striped" id="cashflowTable">
-        <thead>
+{% block title %}Главная – Учёт ДДС{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Движение денежных средств</h1>
+
+<div class="d-flex justify-content-between mb-3">
+    <a href="{% url 'cashflow_create' %}" class="btn btn-success">
+        <i class="bi bi-plus-circle"></i> Добавить запись
+    </a>
+</div>
+
+<!-- Фильтры -->
+<div class="filter-row">
+    <form id="filter-form" class="row g-3">
+        <div class="col-md-2">
+            <label class="form-label">Дата с</label>
+            <input type="date" class="form-control" id="date_from" name="date_from">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Дата по</label>
+            <input type="date" class="form-control" id="date_to" name="date_to">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Статус</label>
+            <select class="form-select" id="status_filter" name="status">
+                <option value="">Все</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Тип</label>
+            <select class="form-select" id="type_filter" name="type">
+                <option value="">Все</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Категория</label>
+            <select class="form-select" id="category_filter" name="category">
+                <option value="">Все</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Подкатегория</label>
+            <select class="form-select" id="subcategory_filter" name="subcategory">
+                <option value="">Все</option>
+            </select>
+        </div>
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary">Применить фильтры</button>
+            <button type="reset" class="btn btn-secondary" id="reset-filters">Сбросить</button>
+        </div>
+    </form>
+</div>
+
+<!-- Таблица записей -->
+<div class="table-responsive">
+    <table class="table table-striped table-hover" id="cashflow-table">
+        <thead class="table-dark">
             <tr>
                 <th>Дата</th>
                 <th>Статус</th>
                 <th>Тип</th>
                 <th>Категория</th>
                 <th>Подкатегория</th>
-                <th>Сумма</th>
+                <th>Сумма (₽)</th>
                 <th>Комментарий</th>
+                <th>Действия</th>
             </tr>
         </thead>
-        <tbody id="tableBody">
-            <!-- Заполняется через JS -->
+        <tbody id="table-body">
+            <tr><td colspan="8" class="text-center">Загрузка...</td></tr>
         </tbody>
     </table>
 </div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
-    // Загрузка справочников для фильтров
-    function loadSelects() {
+    // Загрузка данных для фильтров
+    function loadFilterOptions() {
+        // Статусы
         fetch('/api/statuses/')
             .then(r => r.json())
             .then(data => {
-                const sel = document.getElementById('status');
+                const sel = document.getElementById('status_filter');
                 data.forEach(item => {
                     const opt = document.createElement('option');
                     opt.value = item.id;
-                    opt.text = item.name;
+                    opt.textContent = item.name;
                     sel.appendChild(opt);
                 });
             });
+        // Типы
         fetch('/api/types/')
             .then(r => r.json())
             .then(data => {
-                const sel = document.getElementById('type');
+                const sel = document.getElementById('type_filter');
                 data.forEach(item => {
                     const opt = document.createElement('option');
                     opt.value = item.id;
-                    opt.text = item.name;
+                    opt.textContent = item.name;
                     sel.appendChild(opt);
                 });
             });
+        // Категории
         fetch('/api/categories/')
             .then(r => r.json())
             .then(data => {
-                const sel = document.getElementById('category');
+                const sel = document.getElementById('category_filter');
                 data.forEach(item => {
                     const opt = document.createElement('option');
                     opt.value = item.id;
-                    opt.text = item.name + ' (' + item.type + ')';
+                    opt.textContent = item.name;
                     sel.appendChild(opt);
                 });
             });
+        // Подкатегории
         fetch('/api/subcategories/')
             .then(r => r.json())
             .then(data => {
-                const sel = document.getElementById('subcategory');
+                const sel = document.getElementById('subcategory_filter');
                 data.forEach(item => {
                     const opt = document.createElement('option');
                     opt.value = item.id;
-                    opt.text = item.name + ' (' + item.category + ')';
+                    opt.textContent = item.name;
                     sel.appendChild(opt);
                 });
             });
     }
 
-    // Загрузка записей с учетом фильтров
-    function loadTable(params = '') {
-        fetch('/api/cashflows/' + params)
+    // Загрузка записей с фильтрами
+    function loadCashflows(filters = {}) {
+        const params = new URLSearchParams();
+        if (filters.date_from) params.append('date_from', filters.date_from);
+        if (filters.date_to) params.append('date_to', filters.date_to);
+        if (filters.status) params.append('status', filters.status);
+        if (filters.type) params.append('type', filters.type);
+        if (filters.category) params.append('category', filters.category);
+        if (filters.subcategory) params.append('subcategory', filters.subcategory);
+
+        fetch('/api/cashflows/?' + params.toString())
             .then(r => r.json())
             .then(data => {
-                const tbody = document.getElementById('tableBody');
-                tbody.innerHTML = '';
+                const tbody = document.getElementById('table-body');
+                if (data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center">Нет записей</td></tr>';
+                    return;
+                }
+                let html = '';
                 data.forEach(item => {
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
+                    html += `<tr>
                         <td>${item.date}</td>
                         <td>${item.status_name}</td>
                         <td>${item.type_name}</td>
                         <td>${item.category_name}</td>
                         <td>${item.subcategory_name}</td>
-                        <td>${item.amount}</td>
+                        <td>${Number(item.amount).toFixed(2)}</td>
                         <td>${item.comment || ''}</td>
-                    `;
-                    tbody.appendChild(tr);
+                        <td class="table-actions">
+                            <a href="/cashflow/${item.id}/edit/" class="btn btn-sm btn-primary"><i class="bi bi-pencil"></i></a>
+                            <button class="btn btn-sm btn-danger delete-btn" data-id="${item.id}"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>`;
+                });
+                tbody.innerHTML = html;
+
+                // Обработчики удаления
+                document.querySelectorAll('.delete-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        if (confirm('Удалить запись?')) {
+                            const id = this.dataset.id;
+                            fetch(`/api/cashflows/${id}/`, { method: 'DELETE' })
+                                .then(() => {
+                                    // Перезагружаем таблицу с текущими фильтрами
+                                    const form = document.getElementById('filter-form');
+                                    const formData = new FormData(form);
+                                    const filters = Object.fromEntries(formData.entries());
+                                    loadCashflows(filters);
+                                });
+                        }
+                    });
                 });
             });
     }
 
-    // Обработка отправки формы фильтрации
-    document.getElementById('filterForm').addEventListener('submit', function(e) {
+    // Обработка отправки фильтров
+    document.getElementById('filter-form').addEventListener('submit', function(e) {
         e.preventDefault();
         const formData = new FormData(this);
-        const params = new URLSearchParams(formData).toString();
-        loadTable('?' + params);
+        const filters = Object.fromEntries(formData.entries());
+        // Убираем пустые значения
+        Object.keys(filters).forEach(key => {
+            if (!filters[key]) delete filters[key];
+        });
+        loadCashflows(filters);
     });
 
-    // Загрузка при открытии
-    loadSelects();
-    loadTable();
+    // Сброс фильтров
+    document.getElementById('reset-filters').addEventListener('click', function() {
+        document.getElementById('filter-form').reset();
+        loadCashflows({});
+    });
+
+    // Инициализация
+    document.addEventListener('DOMContentLoaded', function() {
+        loadFilterOptions();
+        loadCashflows({});
+    });
 </script>
-</body>
-</html>
+{% endblock %}

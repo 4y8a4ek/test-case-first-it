@@ -1,0 +1,324 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Управление справочниками{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Управление справочниками</h1>
+
+<!-- Вкладки -->
+<ul class="nav nav-tabs" id="dirTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="status-tab" data-bs-toggle="tab" data-bs-target="#statuses" type="button" role="tab">Статусы</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="type-tab" data-bs-toggle="tab" data-bs-target="#types" type="button" role="tab">Типы</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="category-tab" data-bs-toggle="tab" data-bs-target="#categories" type="button" role="tab">Категории</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="subcategory-tab" data-bs-toggle="tab" data-bs-target="#subcategories" type="button" role="tab">Подкатегории</button>
+    </li>
+</ul>
+
+<div class="tab-content mt-3" id="dirTabsContent">
+    <!-- Статусы -->
+    <div class="tab-pane fade show active" id="statuses" role="tabpanel">
+        <div class="d-flex justify-content-end mb-2">
+            <button class="btn btn-sm btn-success add-item" data-type="statuses"><i class="bi bi-plus"></i> Добавить</button>
+        </div>
+        <table class="table table-sm" id="status-table">
+            <thead><tr><th>Название</th><th>Действия</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <!-- Типы -->
+    <div class="tab-pane fade" id="types" role="tabpanel">
+        <div class="d-flex justify-content-end mb-2">
+            <button class="btn btn-sm btn-success add-item" data-type="types"><i class="bi bi-plus"></i> Добавить</button>
+        </div>
+        <table class="table table-sm" id="type-table">
+            <thead><tr><th>Название</th><th>Действия</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <!-- Категории -->
+    <div class="tab-pane fade" id="categories" role="tabpanel">
+        <div class="d-flex justify-content-end mb-2">
+            <button class="btn btn-sm btn-success add-item" data-type="categories"><i class="bi bi-plus"></i> Добавить</button>
+        </div>
+        <table class="table table-sm" id="category-table">
+            <thead><tr><th>Название</th><th>Тип</th><th>Действия</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <!-- Подкатегории -->
+    <div class="tab-pane fade" id="subcategories" role="tabpanel">
+        <div class="d-flex justify-content-end mb-2">
+            <button class="btn btn-sm btn-success add-item" data-type="subcategories"><i class="bi bi-plus"></i> Добавить</button>
+        </div>
+        <table class="table table-sm" id="subcategory-table">
+            <thead><tr><th>Название</th><th>Категория</th><th>Действия</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Модальное окно для добавления/редактирования -->
+<div class="modal fade" id="dirModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="dirModalLabel">Добавить/Редактировать</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="dir-form">
+                    {% csrf_token %}
+                    <input type="hidden" id="dir-id">
+                    <input type="hidden" id="dir-type">
+                    <div class="mb-3">
+                        <label class="form-label">Название</label>
+                        <input type="text" class="form-control" id="dir-name" required>
+                    </div>
+                    <div class="mb-3" id="dir-parent-group" style="display:none;">
+                        <label class="form-label">Родитель</label>
+                        <select class="form-select" id="dir-parent"></select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Глобальные переменные для хранения данных
+    let dirData = {
+        statuses: [],
+        types: [],
+        categories: [],
+        subcategories: []
+    };
+
+    // Загрузка данных для таблицы
+    function loadDirectory(type) {
+        const url = `/api/${type}/`;
+        fetch(url)
+            .then(r => r.json())
+            .then(data => {
+                dirData[type] = data;
+                renderTable(type);
+            })
+            .catch(err => console.error('Ошибка загрузки:', err));
+    }
+
+    function renderTable(type) {
+        const data = dirData[type];
+        const tableId = {
+            statuses: 'status-table',
+            types: 'type-table',
+            categories: 'category-table',
+            subcategories: 'subcategory-table'
+        }[type];
+        const tbody = document.querySelector(`#${tableId} tbody`);
+        if (!tbody) return;
+        let html = '';
+        data.forEach(item => {
+            let parentName = '';
+            if (type === 'categories') {
+                const parent = dirData.types.find(t => t.id === item.type);
+                parentName = parent ? parent.name : '';
+            } else if (type === 'subcategories') {
+                const parent = dirData.categories.find(c => c.id === item.category);
+                parentName = parent ? parent.name : '';
+            }
+            html += `<tr>
+                <td>${item.name}</td>
+                ${type === 'categories' ? `<td>${parentName}</td>` : ''}
+                ${type === 'subcategories' ? `<td>${parentName}</td>` : ''}
+                <td>
+                    <button class="btn btn-sm btn-primary edit-item" data-type="${type}" data-id="${item.id}"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-danger delete-item" data-type="${type}" data-id="${item.id}"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>`;
+        });
+        tbody.innerHTML = html;
+    }
+
+    // Открытие модалки для добавления
+    document.querySelectorAll('.add-item').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const type = this.dataset.type;
+            document.getElementById('dir-type').value = type;
+            document.getElementById('dir-id').value = '';
+            document.getElementById('dir-name').value = '';
+            document.getElementById('dirModalLabel').textContent = 'Добавить ' + getTypeLabel(type);
+            // Показываем выбор родителя для категорий и подкатегорий
+            const parentGroup = document.getElementById('dir-parent-group');
+            if (type === 'categories') {
+                parentGroup.style.display = 'block';
+                const sel = document.getElementById('dir-parent');
+                sel.innerHTML = '<option value="">Выберите тип</option>';
+                dirData.types.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.textContent = t.name;
+                    sel.appendChild(opt);
+                });
+            } else if (type === 'subcategories') {
+                parentGroup.style.display = 'block';
+                const sel = document.getElementById('dir-parent');
+                sel.innerHTML = '<option value="">Выберите категорию</option>';
+                dirData.categories.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.id;
+                    opt.textContent = c.name;
+                    sel.appendChild(opt);
+                });
+            } else {
+                parentGroup.style.display = 'none';
+            }
+            const modal = new bootstrap.Modal(document.getElementById('dirModal'));
+            modal.show();
+        });
+    });
+
+    // Открытие модалки для редактирования (делегирование)
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.edit-item')) {
+            const btn = e.target.closest('.edit-item');
+            const type = btn.dataset.type;
+            const id = parseInt(btn.dataset.id);
+            const item = dirData[type].find(i => i.id === id);
+            if (!item) return;
+
+            document.getElementById('dir-type').value = type;
+            document.getElementById('dir-id').value = id;
+            document.getElementById('dir-name').value = item.name;
+            document.getElementById('dirModalLabel').textContent = 'Редактировать ' + getTypeLabel(type);
+
+            const parentGroup = document.getElementById('dir-parent-group');
+            if (type === 'categories') {
+                parentGroup.style.display = 'block';
+                const sel = document.getElementById('dir-parent');
+                sel.innerHTML = '<option value="">Выберите тип</option>';
+                dirData.types.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.textContent = t.name;
+                    if (t.id === item.type) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+            } else if (type === 'subcategories') {
+                parentGroup.style.display = 'block';
+                const sel = document.getElementById('dir-parent');
+                sel.innerHTML = '<option value="">Выберите категорию</option>';
+                dirData.categories.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.id;
+                    opt.textContent = c.name;
+                    if (c.id === item.category) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+            } else {
+                parentGroup.style.display = 'none';
+            }
+
+            const modal = new bootstrap.Modal(document.getElementById('dirModal'));
+            modal.show();
+        }
+    });
+
+    // Удаление
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.delete-item')) {
+            const btn = e.target.closest('.delete-item');
+            const type = btn.dataset.type;
+            const id = btn.dataset.id;
+            if (confirm(`Удалить ${getTypeLabel(type)}?`)) {
+                fetch(`/api/${type}/${id}/`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    }
+                })
+                .then(() => {
+                    loadDirectory(type);
+                    // Если изменились категории или подкатегории, обновляем зависимые справочники
+                    if (type === 'types') loadDirectory('categories');
+                    if (type === 'categories') loadDirectory('subcategories');
+                })
+                .catch(err => console.error('Ошибка удаления:', err));
+            }
+        }
+    });
+
+    // Обработка формы в модалке
+    document.getElementById('dir-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const type = document.getElementById('dir-type').value;
+        const id = document.getElementById('dir-id').value;
+        const name = document.getElementById('dir-name').value.trim();
+        if (!name) { alert('Введите название'); return; }
+
+        const data = { name: name };
+        if (type === 'categories') {
+            const parentId = parseInt(document.getElementById('dir-parent').value);
+            if (!parentId) { alert('Выберите тип'); return; }
+            data.type = parentId;
+        } else if (type === 'subcategories') {
+            const parentId = parseInt(document.getElementById('dir-parent').value);
+            if (!parentId) { alert('Выберите категорию'); return; }
+            data.category = parentId;
+        }
+
+        const url = id ? `/api/${type}/${id}/` : `/api/${type}/`;
+        const method = id ? 'PUT' : 'POST';
+
+        fetch(url, {
+            method: method,
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => {
+            if (response.ok) {
+                bootstrap.Modal.getInstance(document.getElementById('dirModal')).hide();
+                loadDirectory(type);
+                // Если изменились категории или подкатегории, обновляем зависимые справочники
+                if (type === 'types') loadDirectory('categories');
+                if (type === 'categories') loadDirectory('subcategories');
+            } else {
+                return response.json().then(err => { throw err; });
+            }
+        })
+        .catch(err => {
+            alert('Ошибка сохранения: ' + (err.detail || JSON.stringify(err)));
+            console.error(err);
+        });
+    });
+
+    function getTypeLabel(type) {
+        const map = {
+            'statuses': 'статус',
+            'types': 'тип',
+            'categories': 'категорию',
+            'subcategories': 'подкатегорию'
+        };
+        return map[type] || type;
+    }
+
+    // Инициализация: загружаем все справочники
+    document.addEventListener('DOMContentLoaded', function() {
+        loadDirectory('statuses');
+        loadDirectory('types');
+        loadDirectory('categories');
+        loadDirectory('subcategories');
+    });
+</script>
+{% endblock %}
